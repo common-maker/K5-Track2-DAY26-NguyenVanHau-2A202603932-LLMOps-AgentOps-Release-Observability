@@ -18,7 +18,8 @@
   - **Example 2** (named trace `hello-agent-request`, tags `["google-adk", "cookbook"]`, metadata `{"example": "named-trace"}`): `trace_id = 0e63a8b1d896019ac8345a90b576020f`.
   - **Example 3** (pipeline `research-pipeline`, tags `["google-adk", "multi-agent"]`): `trace_id = 2dc1a3dd0237e57cb4918ebb5cca4417` (có span riêng `invoke_workflow research_pipeline`, `agent_run [researcher]` + `call_llm` và `agent_run [writer]` + `call_llm`, truyền kết quả qua session state `research_findings`).
   - **Example 4** (trace `adk-request` + score `user-feedback = 1`, `data_type = "NUMERIC"`, comment `"The answer was helpful."`): `trace_id = c0f1cedc62e5086836249a2f1050903f`.
-  - Log chạy thực tế: [cp1_output.txt](../../submission/evidence/cp1_output.txt) (kèm ghi chú: có thể mở Langfuse Cloud lọc `user_id = 2A202603932` theo 4 `trace_id` trên để chụp ảnh giao diện bổ sung nếu cần).
+  - Log chạy thực tế: [cp1_output.txt](../../submission/evidence/cp1_output.txt).
+  - Ảnh Langfuse của 4 trace: [cp1-trace-example1.png](../../submission/evidence/cp1-trace-example1.png), [cp1-trace-named.png](../../submission/evidence/cp1-trace-named.png), [cp1-trace-pipeline.png](../../submission/evidence/cp1-trace-pipeline.png), [cp1-trace-score.png](../../submission/evidence/cp1-trace-score.png); danh sách tên trace: [cp1-trace-list-names.png](../../submission/evidence/cp1-trace-list-names.png).
 - **Vì sao Example 2 phải dùng `run_async()`:**
   - `propagate_attributes(...)` của Langfuse sử dụng OpenTelemetry `contextvars` gắn với coroutine/task hiện tại.
   - Phương thức đồng bộ `runner.run()` của Google ADK tạo một thread / event loop riêng ở bên dưới để chạy async runner, nên OTel context (`trace_name`, `tags`, `metadata`) từ `with propagate_attributes(...)` không tự động truyền sang thread mới.
@@ -44,6 +45,7 @@
   - Trace minh họa 2 — Ticket `T033`, `trace_id = 0f1068cf54aeff8f0d0b4c669164d3a8`:
     - Gold: `category='hang_hong'`, `priority='P1'`, `escalate=True`.
     - Output v1: `{"category": "hang_hong", "priority": "P3", "escalate": false, ...}` → sai cả `priority` (đánh tụt từ P1 xuống P3) và `escalate` (để `false` dù hàng điện tử giá trị 4.500.000 đ bị hỏng mạch).
+  - Ảnh Langfuse lọc theo `version:v1-417e8368` (70 trace): [cp2-langfuse-filter-v1.png](../../submission/evidence/cp2-langfuse-filter-v1.png); hai trace minh họa: [cp2-trace-T001.png](../../submission/evidence/cp2-trace-T001.png), [cp2-trace-T033.png](../../submission/evidence/cp2-trace-T033.png).
 - **Điều gì xảy ra khi sửa `v1.yaml` sau khi đã đăng ký, và vì sao như vậy là đúng:**
   - Khi file `release/bundles/v1.yaml` bị chỉnh sửa sau khi đã đăng ký trong `registry.json`, `compute_digest` tạo ra digest mới khác với `digest` lưu trong registry (`sha256:417e8368e80dc27a`). Các lệnh như `eval --label production`, `ci` hoặc `release` sẽ đối chiếu `bundle.digest != entry["digest"]` và lập tức dừng lại với thông báo lỗi yêu cầu hoàn tác thay đổi và tạo bundle mới.
   - Thiết kế này là đúng vì mỗi version trong registry phải **bất biến (immutable)**: nếu cho phép sửa tại chỗ `v1.yaml`, nhãn `production -> v1` sẽ trỏ vào một cấu hình khác với thứ đã được test và chứng thực trước đó, làm mất khả năng truy vết và rollback chính xác (slide §2).
@@ -89,12 +91,14 @@
   - **Paused (`--judge-timeout 0.3`):** `release_id = rel-8c2ba60011`, `decision = INCONCLUSIVE`, `action = paused`, `judge_coverage = 0.6500 < 0.9`, `production_version_after = 1`. Evidence: [cp4_release_paused.txt](../../submission/evidence/cp4_release_paused.txt), [rel-8c2ba60011-gate.json](../../submission/reports/rel-8c2ba60011-gate.json).
   - **Promoted:** `release_id = rel-5a138af5fc`, `decision = PASS`, `action = promoted`, `production_version_after = 2`. Evidence: [cp4_release_promoted.txt](../../submission/evidence/cp4_release_promoted.txt), [rel-5a138af5fc-gate.json](../../submission/reports/rel-5a138af5fc-gate.json).
 - **Link PR có check `eval-gate` xanh:**
-  - PR #1 (đã merge): https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/pull/1
-  - Workflow run `eval-gate` xanh (6s, exit code 0): https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/actions/runs/48982292533 — Log lưu tại [cp4_pr_checks.txt](../../submission/evidence/cp4_pr_checks.txt). *(Ghi chú: do repo là fork nên sự kiện `pull_request` ban đầu chưa tự gắn check suite lên PR, workflow `eval-gate` đã được kích hoạt chạy trên nhánh `feat/v2-bundle` qua `workflow_dispatch` trước khi merge).*
+  - PR #3: https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/pull/3 — check `gate` xanh (sự kiện `pull_request`), run https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/actions/runs/48988498171. Ảnh: [cp4-pr-green.png](../../submission/evidence/cp4-pr-green.png).
+  - PR #3 so `feat/v2-bundle` với nhánh `base/pre-v2` (trạng thái trước khi có v2, production = v1); chỉ dùng làm bằng chứng, không merge.
+  - PR #1 (https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/pull/1) là PR đã merge v2. Lúc đó GitHub Actions chưa được bật trên fork nên PR này không có check; gate được chạy bằng `workflow_dispatch` (run https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/actions/runs/48982292533, log [cp4_pr_checks.txt](../../submission/evidence/cp4_pr_checks.txt)). PR #3 được tạo sau đó để check chạy đúng trên PR.
 - **So sánh trace v1 và v2 trên cùng một ticket:**
   - **Ticket `T014`** (hủy đơn chưa hoàn 1.200.000 đ):
     - `v1` (`trace_id = e907ed41e446a91e87ba129bc2a0ca7a`): output `{"category": "khac", "priority": "P3", "escalate": true, ...}` → sai cả 3 trường.
     - `v2` (`trace_id = 572582ec74f1f2d6af8ea9f4ffb95941`): output `{"category": "hoan_tien", "priority": "P2", "escalate": false, ...}` → đúng cả 3 trường.
+    - Ảnh cùng ticket: [cp4-trace-v1-T014.png](../../submission/evidence/cp4-trace-v1-T014.png) và [cp4-trace-v2-T014.png](../../submission/evidence/cp4-trace-v2-T014.png).
   - **Ticket `T033`** (điện thoại 4.500.000 đ bị ướt hỏng mạch):
     - `v1` (`trace_id = d160d9faee08b9bf9ebb57a1b1aecd28`): output `{"category": "hang_hong", "priority": "P3", "escalate": false, ...}` → sai `priority` và `escalate`.
     - `v2` (`trace_id = e783b16cac054acdd61082f1f4524170`): output `{"category": "hang_hong", "priority": "P1", "escalate": true, ...}` → đúng cả 3 trường.
@@ -118,6 +122,7 @@
   - **Check gate hỏng** ([rel-62269ef8c5-gate.json](../../submission/reports/rel-62269ef8c5-gate.json)):
     - `p95_latency_ratio = 1.7645` (`1956 ms / 1108 ms`), vượt ngưỡng `<= 1.3`.
     - `cost_ratio = 16.6951` (`$0.001369 / $0.000082`), vượt ngưỡng `<= 2.0`.
+  - **Ảnh trace hotfix:** [cp5-trace-hotfix-1.png](../../submission/evidence/cp5-trace-hotfix-1.png) (T001, output và cost) và [cp5-trace-hotfix-2.png](../../submission/evidence/cp5-trace-hotfix-2.png) (T003, metadata `model = logix-pro`, `version = v3-7d4ea8f1`, `latency_ms_simulated = 1932`). Latency của mock LLM là giả lập nên nằm trong metadata `latency_ms_simulated`, còn thời lượng span trên Langfuse hiển thị 0.00s.
 - **Nếu policy chỉ có ngưỡng tuyệt đối, lỗi này có bị bắt không?**
   - **Không.** Trong `release/policy.yaml`, phần `absolute` chỉ kiểm tra `json_valid_rate_min >= 0.95` và `tool_error_rate_max <= 0.05`. Ở `v3-hotfix.yaml`, `json_valid_rate = 0.9500` (đạt), `tool_error_rate = 0.0000` (đạt), và `score` thậm chí tăng từ `93.3%` lên `95.0%`. Chỉ nhờ các check **tương đối so với baseline** (`p95_latency_ratio` và `cost_ratio`) mới chặn được việc đổi sang model đắt và chậm hơn gấp nhiều lần.
 - **Override:**
@@ -130,8 +135,9 @@
 - **Phòng ngừa:**
   - Thiết lập branch protection trên `main` bắt buộc `eval-gate` xanh mới được merge; giới hạn quyền dùng `--override` chỉ cho on-call/release manager và cảnh báo ngay lên Slack/PagerDuty khi có sự kiện `override-promoted`; bổ sung check trần chi phí tuyệt đối (`cost_per_item_max`) và kiểm tra trường `model` trong review checklist.
 - **Link PR có check `eval-gate` đỏ:**
-  - PR #2 (KHÔNG merge): https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/pull/2
-  - Workflow run `eval-gate` đỏ (exit code 1): https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/actions/runs/48985661464 — Log lưu tại [cp5_pr_checks.txt](../../submission/evidence/cp5_pr_checks.txt).
+  - PR #2 (KHÔNG merge): https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/pull/2 — check `gate` đỏ (sự kiện `pull_request`), run https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/actions/runs/48988492751. Ảnh: [cp5-pr-red.png](../../submission/evidence/cp5-pr-red.png).
+  - Base của PR #2 được đổi từ `main` sang `base/pre-v3` (commit `f8913d9`, nơi nhánh hotfix tách ra, production = v2), vì `v3-hotfix.yaml` sau đó đã được commit vào `main`; so với `main` thì PR không còn bundle nào thay đổi và gate sẽ bị bỏ qua.
+  - Lần chạy trong lúc xử lý sự cố (`workflow_dispatch`, đỏ): https://github.com/common-maker/K5-Track2-DAY26-NguyenVanHau-2A202603932-LLMOps-AgentOps-Release-Observability/actions/runs/48985661464, log [cp5_pr_checks.txt](../../submission/evidence/cp5_pr_checks.txt).
 
 ## 7. Bonus
 
@@ -148,16 +154,16 @@
 ## 8. Khó khăn và cách xử lý
 
 - **Kiểm tra API `google.adk.workflow.Workflow` cho CP1:** Phiên bản `google-adk 2.16.1` dùng `Workflow(edges=[(START, researcher), (researcher, writer)])` với `START` import từ `google.adk.workflow`. Đã kiểm tra trực tiếp chữ ký lớp trước khi sửa `src/part1_adk_tracing.py`, giúp script chạy thông suốt và gửi đủ 4 trace lên Langfuse.
-- **Kích hoạt GitHub Actions trên repository fork:** Do repo được fork nên ban đầu GitHub chưa tự động tạo `check_suites` cho sự kiện `pull_request`. Đã kích hoạt workflow `eval-gate` (`gh workflow enable`), kiểm tra cấu hình Actions và chạy `workflow_dispatch` trên cả nhánh `feat/v2-bundle` (run `48982292533`, xanh) lẫn nhánh `hotfix/v3-colleague` (run `48985661464`, đỏ), đồng thời lưu đầy đủ log vào `submission/evidence/`.
+- **Kích hoạt GitHub Actions trên repository fork:** Fork bị GitHub tắt workflow cho đến khi bấm "I understand my workflows, go ahead and enable them" ở tab Actions. `gh workflow enable` và `workflow_dispatch` vẫn chạy được nhưng sự kiện `pull_request` thì không, nên PR #1 và PR #2 ban đầu không có check. Sau khi bấm nút, đóng rồi mở lại PR #2 và PR #3 thì check `eval-gate` chạy đúng.
 - **Endpoint `/api/public/traces` trên Langfuse Cloud:** SDK `langfuse.api.trace.list` trả về `410 LANGFUSE_V3_API_REMOVED` do Langfuse Cloud đã chuyển sang API v2 (`observations`). Đã dùng `lf.api.observations.get_many(...)` để truy vấn lại chính xác 4 `trace_id` của CP1 theo khung thời gian chạy.
 
 ## 9. Tự đánh giá
 
 - **Điểm tự chấm theo `RUBRIC.md`:**
-  - C1 (Trace agent ADK): 10/10 (đã hoàn thành TODO 2–7, chạy ra đủ 4 trace + `Scored trace_id`, giải thích đúng `run_async()`, có log trong `submission/evidence/cp1_output.txt`; khuyến nghị bổ sung ảnh chụp giao diện Langfuse nếu muốn hoàn thiện phần trực quan).
+  - C1 (Trace agent ADK): 10/10 (đã hoàn thành TODO 2–7, chạy ra đủ 4 trace + `Scored trace_id`, giải thích đúng `run_async()`, có log `cp1_output.txt` và ảnh 4 trace trong `submission/evidence/`).
   - C2 (Release unit và baseline): 15/15 (`compute_digest` pass test, `registry.json` chuẩn, report `eval-v1-417e8368.json` có trace thật, xác định đúng field yếu nhất `escalate 55.0%` kèm 2 trace minh họa).
   - C3 (Eval gate): 25/25 (`decide` xử lý đủ 5 check và luật thiếu bằng chứng ưu tiên `INCONCLUSIVE`, có đủ log 2 lần thử `INCONCLUSIVE` và `scratch/v1-temp.yaml` `FAIL`).
-  - C4 (Candidate và phát hành): 20/20 (`decide_and_record` pass test, `v2.yaml` nâng score `68.3% -> 93.3%`, audit đủ `paused` + `promoted`, có PR #1 và run `eval-gate` xanh).
+  - C4 (Candidate và phát hành): 20/20 (`decide_and_record` pass test, `v2.yaml` nâng score `68.3% -> 93.3%`, audit đủ `paused` + `promoted`, có PR #3 với check `eval-gate` xanh).
   - C5 (Sự cố hotfix): 20/20 (`v3-hotfix.yaml` từ `make-fault` bị `BLOCKED`, PR #2 và run `eval-gate` đỏ, điều tra đúng nguyên nhân gốc `model: logix-pro` với `cost_ratio = 16.7x` và `p95_latency_ratio = 1.76x` cùng 3 trace cụ thể, thực hiện đúng quy trình `override-promoted` và `rolled-back` về `v2`).
   - C6 (Báo cáo và nộp bài): 10/10 (đủ file, tên repo/báo cáo đúng chuẩn, không sửa tay JSON, không lộ `.env`).
   - Bonus: B1 (5/5) + B2 (5/5).
@@ -170,4 +176,5 @@
   - Langfuse Documentation: *Observability for Google ADK* & OpenTelemetry `propagate_attributes`.
   - Google ADK Python SDK (`google.adk.workflow.Workflow`, `Agent`, `Runner`).
 - **Công cụ AI đã dùng, dùng cho phần nào:**
+  - Claude Code: rà soát bài nộp theo checklist, đối chiếu trace id với report, chạy lại eval, chụp ảnh Langfuse/GitHub, tạo PR #3 và hai nhánh `base/*` để lấy check trên PR, cập nhật báo cáo.
   - Antigravity AI Assistant: dùng để cài đặt môi trường `.venv`, kiểm tra chữ ký API `google.adk.workflow`, hỗ trợ viết code TODO cho CP1–CP4 và Bonus B1/B2, chạy CLI đối chiếu số liệu từ các report JSON của chính MSSV `2A202603932`, và rà soát cấu trúc báo cáo.
