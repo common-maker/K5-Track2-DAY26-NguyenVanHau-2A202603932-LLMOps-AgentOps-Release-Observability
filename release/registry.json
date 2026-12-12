@@ -18,6 +18,15 @@
       "commit_message": "Bo sung luat P1/P2/P3, dieu kien escalate, vi du JSON va giam temperature xuong 0.1",
       "created_at": "2026-12-12T14:28:05+00:00",
       "langfuse_version": 2
+    },
+    {
+      "version": 3,
+      "digest": "sha256:7d4ea8f105044024",
+      "bundle_path": "release/bundles/v3-hotfix.yaml",
+      "model": "logix-pro",
+      "commit_message": "Nâng model để tăng chất lượng phân loại",
+      "created_at": "2026-12-12T14:29:43+00:00",
+      "langfuse_version": 3
     }
   ],
   "labels": {
@@ -37,6 +46,20 @@
       "to": 2,
       "at": "2026-12-12T14:28:12+00:00",
       "reason": "promoted rel-5a138af5fc"
+    },
+    {
+      "label": "production",
+      "from": 2,
+      "to": 3,
+      "at": "2026-12-12T14:29:50+00:00",
+      "reason": "override emergency-promotion-v1: Sales yeu cau day hotfix gap trong ca dem (INC-2026-01)"
+    },
+    {
+      "label": "production",
+      "from": 3,
+      "to": 2,
+      "at": "2026-12-12T14:29:58+00:00",
+      "reason": "rollback: Hotfix v3 gay regression tren production, rollback ve v2 (INC-2026-01)"
     }
   ]
 }
